@@ -1,0 +1,93 @@
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #1d142b; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #fff; }
+.hidden { display: none !important; }
+
+#stage-3d { position: fixed; inset: 0; z-index: 1; }
+
+#title-bar {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  pointer-events: none;
+}
+#game-title {
+  font-size: clamp(30px, 6.5vw, 54px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+}
+#title-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: auto;
+}
+#title-actions button {
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  padding: 12px 26px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(25, 18, 40, 0.78);
+  cursor: pointer;
+}
+#btn-start { background: #e63946 !important; border-color: #fff !important; padding: 12px 34px !important; }
+
+#hud {
+  position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+  display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+}
+#stage-txt, #status-txt {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(20, 15, 34, 0.75); border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700;
+}
+#btn-hud-settings { width: 28px; height: 28px; border-radius: 50%; border: none; background: #ffd166; color: #1d142b; font-weight: 900; cursor: pointer; }
+
+#pad { position: fixed; bottom: 18px; left: 18px; width: 136px; height: 136px; z-index: 20; touch-action: none; }
+.dpad { position: absolute; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.5); background: rgba(20,15,34,0.75); color: #fff; font-size: 15px; cursor: pointer; }
+.dpad.up { top: 0; left: 46px; }
+.dpad.down { bottom: 0; left: 46px; }
+.dpad.left { top: 46px; left: 0; }
+.dpad.right { top: 46px; right: 0; }
+
+.modal {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(10, 8, 18, 0.65);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.box {
+  width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto;
+  background: #241936; border: 2px solid #ff8fab; border-radius: 20px; padding: 22px;
+}
+.box.wide { max-width: 540px; }
+.box h2 { font-size: 22px; margin-bottom: 12px; color: #ffd6e0; }
+.box p { font-size: 14px; line-height: 1.7; margin-bottom: 10px; color: #f8e8ee; }
+.box label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 14px; }
+.box input[type="range"] { width: 100%; accent-color: #ff4d6d; }
+
+.ok-btn { width: 100%; border: none; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 800; background: #ff4d6d; color: #fff; cursor: pointer; }
+.row { display: flex; gap: 10px; }
+.row button { flex: 1; border-radius: 12px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); color: #fff; font-weight: 700; cursor: pointer; }
+.row .ok-btn { border: none; background: #ff4d6d; }
+
+.quiz-meta { display: flex; justify-content: space-between; color: #ffccd5; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+#quiz-q { font-size: 18px; line-height: 1.5; margin-bottom: 14px; }
+.opts { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+.opt { text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,204,213,0.45); background: rgba(255,255,255,0.08); color: #fff; font-size: 14px; cursor: pointer; }
+.opt:hover { background: rgba(255,77,109,0.3); }
+
+#btn-hint { border: 1px solid #95d5b2; background: rgba(116,198,157,0.2); color: #d8f3dc; border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+#hint-txt { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(116,198,157,0.15); color: #d8f3dc; font-size: 13px; }
+#end-villain { padding: 10px 12px; border-left: 4px solid #ff4d6d; background: rgba(255,77,109,0.18); color: #ffe5ec; font-weight: 700; }
+
+#toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 50; background: #1d142b; border: 1px solid #ffd166; border-radius: 999px; padding: 8px 18px; font-size: 13px; font-weight: 800; }

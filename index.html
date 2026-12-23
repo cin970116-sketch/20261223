@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>月下琉璃塔 · Glass Spire Nocturne</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #060410;
+      font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #f8f6ff;
+    }
+    .hidden { display: none !important; }
+    #game { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; }
+
+    #fairy-overlay {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 45; pointer-events: none;
+    }
+
+    #audio-tip {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%;
+      transform: translateX(-50%); z-index: 40;
+      padding: 6px 18px; border-radius: 999px;
+      background: rgba(18, 12, 38, 0.84);
+      border: 1px solid rgba(253, 224, 71, 0.72);
+      color: #fef3c7; font-size: 12px; letter-spacing: 1.5px;
+      backdrop-filter: blur(10px); cursor: pointer;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.5);
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.8; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.03); }
+    }
+
+    #boss-intro-banner {
+      position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%);
+      z-index: 36; padding: 12px 28px; border-radius: 999px;
+      max-width: 94vw; white-space: nowrap;
+      background: linear-gradient(90deg, rgba(20, 6, 42, 0.15), rgba(136, 19, 55, 0.95), rgba(88, 28, 135, 0.95), rgba(20, 6, 42, 0.15));
+      border-top: 2px solid #fde047; border-bottom: 2px solid #f472b6;
+      color: #fef9c3; font-size: clamp(16px, 3.3vw, 30px); font-weight: 900;
+      letter-spacing: clamp(2px, 0.7vw, 7px); text-shadow: 0 0 24px rgba(244, 114, 182, 0.95);
+      pointer-events: none;
+    }
+
+    #ending-caption {
+      position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
+      z-index: 36; padding: 10px 28px; border-radius: 999px;
+      max-width: 94vw; white-space: nowrap;
+      background: linear-gradient(90deg, rgba(25, 16, 54, 0.1), rgba(253, 224, 71, 0.22), rgba(244, 114, 182, 0.24), rgba(25, 16, 54, 0.1));
+      border: 1px solid rgba(254, 243, 199, 0.65);
+      color: #fef9c3; font-size: clamp(14px, 2.8vw, 22px); font-weight: 800;
+      letter-spacing: 3px; text-shadow: 0 0 18px rgba(253, 224, 71, 0.85);
+      backdrop-filter: blur(6px); pointer-events: none;
+    }
+
+    #title-ui {
+      position: fixed; left: 0; right: 0; bottom: max(30px, env(safe-area-inset-bottom));
+      z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 18px;
+      pointer-events: none;
+    }
+    .sub { font-size: 11px; letter-spacing: 7px; color: #fde68a; text-shadow: 0 2px 14px rgba(0,0,0,0.9); }
+    #title-ui h1 {
+      font-size: clamp(36px, 7.6vw, 68px); font-weight: 900; letter-spacing: 9px; text-align: center;
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 45%, #fbcfe8 80%, #fde68a 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 8px 32px rgba(167, 139, 250, 0.72));
+    }
+    .title-divider {
+      width: min(280px, 64vw); height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.9), transparent);
+      margin: 2px 0 4px;
+    }
+    #title-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; pointer-events: auto; margin-top: 4px; }
+
+    .btn {
+      border: 1.5px solid rgba(253, 230, 138, 0.68); border-radius: 999px;
+      padding: 11px 28px; font-size: 15px; font-weight: 700; letter-spacing: 2px;
+      color: #fff; background: rgba(18, 13, 38, 0.74); backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 24px rgba(0,0,0,0.48);
+      cursor: pointer; transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn:hover { transform: translateY(-2px); background: rgba(129, 140, 248, 0.34); box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 10px 28px rgba(167, 139, 250, 0.45); }
+    .btn.primary {
+      background: linear-gradient(135deg, #6366f1 0%, #c026d3 52%, #f472b6 100%);
+      border-color: #fef3c7; padding: 12px 42px;
+    }
+
+    #hud {
+      position: fixed; top: max(12px, env(safe-area-inset-top)); left: 14px; right: 14px; z-index: 15;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto; display: flex; align-items: center; gap: 12px;
+      background: linear-gradient(180deg, rgba(24, 16, 48, 0.88), rgba(10, 7, 24, 0.92));
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(253, 230, 138, 0.58); border-radius: 999px;
+      padding: 7px 18px; font-size: 13px; font-weight: 700; letter-spacing: 1px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 6px 20px rgba(0,0,0,0.48);
+    }
+    #hp-txt { color: #fda4af; letter-spacing: 2px; }
+    #score-txt { color: #fde68a; }
+    #btn-hud-set {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(253, 230, 138, 0.75);
+      background: rgba(251, 191, 36, 0.2); color: #fef3c7; font-weight: 900; cursor: pointer;
+    }
+
+    #pad {
+      position: fixed; bottom: max(136px, calc(env(safe-area-inset-bottom) + 124px)); left: 18px;
+      width: 144px; height: 112px; z-index: 15; touch-action: none;
+    }
+    .dpad {
+      position: absolute; width: 46px; height: 46px; border-radius: 14px;
+      border: 1.5px solid rgba(253, 230, 138, 0.65); background: rgba(16, 11, 36, 0.78);
+      color: #fef3c7; font-size: 16px; font-weight: 900; cursor: pointer;
+    }
+    .dpad.active, .dpad:active { background: rgba(236, 72, 153, 0.58); border-color: #fff; }
+    .dpad.up { top: 0; left: 49px; }
+    .dpad.left { bottom: 0; left: 0; }
+    .dpad.right { bottom: 0; right: 0; }
+
+    #rpg-dialog {
+      position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%); z-index: 22;
+      width: min(94vw, 760px); min-height: 102px;
+      display: flex; align-items: center; gap: 14px; padding: 12px 18px;
+      background: linear-gradient(180deg, rgba(28, 18, 56, 0.95), rgba(10, 6, 22, 0.98));
+      border: 1.5px solid rgba(253, 230, 138, 0.75); border-radius: 20px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 14px 34px rgba(0,0,0,0.68);
+      backdrop-filter: blur(12px); pointer-events: none;
+    }
+    #rpg-portrait {
+      width: 68px; height: 78px; flex-shrink: 0;
+      border-radius: 14px; border: 1.5px solid rgba(253, 224, 71, 0.65);
+      background: radial-gradient(circle at 50% 35%, rgba(167, 139, 250, 0.25), rgba(7, 5, 16, 0.92));
+    }
+    .rpg-body { flex: 1; min-width: 0; }
+    #rpg-speaker {
+      display: inline-block; padding: 2px 12px; margin-bottom: 6px; border-radius: 999px;
+      font-size: 12px; font-weight: 900; letter-spacing: 1.5px; color: #140c24; background: #fbcfe8;
+    }
+    #rpg-text { font-size: 16px; line-height: 1.55; font-weight: 700; color: #f8fafc; }
+    .rpg-next { font-size: 11px; color: #fde68a; letter-spacing: 2px; align-self: flex-end; }
+
+    #taunt-banner, #death-banner {
+      position: fixed; left: 50%; transform: translate(-50%, -50%); z-index: 35;
+      max-width: min(92vw, 580px); padding: 14px 28px; border-radius: 22px;
+      font-size: 15px; font-weight: 800; text-align: center; letter-spacing: 0.05em; pointer-events: none;
+    }
+    #taunt-banner {
+      top: 56%;
+      background: linear-gradient(180deg, rgba(112, 18, 60, 0.95), rgba(34, 8, 34, 0.98));
+      border: 1.5px solid #ffb3c6;
+    }
+    #death-banner {
+      top: 34%;
+      background: linear-gradient(180deg, rgba(48, 26, 88, 0.95), rgba(14, 8, 28, 0.98));
+      border: 1.5px solid #fde047; color: #fef9c3;
+    }
+    .floral-frame { display: inline-flex; align-items: center; gap: 10px; position: relative; }
+    .floral-cap { color: #fde68a; font-size: 17px; }
+    .floral-corners::before, .floral-corners::after {
+      content: "❦"; position: absolute; top: -12px; font-size: 13px; color: #ffe5ec; opacity: 0.9;
+    }
+    .floral-corners::before { left: -12px; }
+    .floral-corners::after { right: -12px; transform: scaleX(-1); }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 30; background: rgba(6, 4, 16, 0.56); backdrop-filter: blur(5px);
+      display: flex; align-items: flex-start; justify-content: center; padding: max(68px, 10vh) 18px 18px;
+    }
+    .modal.center { align-items: center; padding: 18px; }
+    .box {
+      width: 100%; max-width: 450px; max-height: 82vh; overflow-y: auto;
+      background: linear-gradient(180deg, rgba(32, 22, 62, 0.96), rgba(12, 8, 26, 0.99));
+      border: 1.5px solid rgba(253, 230, 138, 0.68); border-radius: 26px; padding: 24px 26px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 22px 54px rgba(0,0,0,0.7);
+    }
+    .box.wide { max-width: 575px; position: relative; }
+    .box h2 { font-size: 22px; letter-spacing: 3px; margin-bottom: 12px; color: #fef3c7; }
+    .box p { font-size: 14px; line-height: 1.8; margin-bottom: 10px; color: #f1f5f9; }
+    .box label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 14px; }
+    .box input[type="range"] { width: 100%; accent-color: #f472b6; }
+
+    .q-meta { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1.5px; color: #fde68a; margin-bottom: 8px; }
+    #quiz-q { font-size: 18px; line-height: 1.55; margin-bottom: 14px; font-weight: 700; }
+    .opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .opt {
+      text-align: left; padding: 13px 16px; border-radius: 14px;
+      border: 1px solid rgba(253, 230, 138, 0.35); background: rgba(255,255,255,0.06);
+      color: #fff; font-size: 14px; cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .opt:hover { background: rgba(236, 72, 153, 0.28); border-color: #fde68a; transform: translateX(3px); }
+    .quiz-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .quiz-interrupt-tip { font-size: 12px; color: #bae6fd; opacity: 0.92; }
+    .btn-hint {
+      padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      border: 1px solid #80ed99; background: rgba(56, 176, 0, 0.24); color: #d8f3dc; cursor: pointer;
+    }
+    #hint-txt {
+      margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+      background: rgba(56, 176, 0, 0.18); border: 1px solid rgba(128, 237, 153, 0.65);
+      color: #d8f3dc; font-size: 13px; line-height: 1.65;
+    }
+    #end-villain {
+      padding: 12px 14px; border-left: 3px solid #f43f5e;
+      background: rgba(244, 63, 94, 0.18); border-radius: 10px; font-weight: 700;
+    }
+    .row { display: flex; gap: 10px; margin-top: 14px; }
+    .row .btn { flex: 1; }
+    #toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 50;
+      background: rgba(16, 12, 34, 0.92); border: 1.5px solid #fcd34d;
+      border-radius: 999px; padding: 8px 20px; font-size: 13px; font-weight: 800;
+    }
+    #err-box {
+      position: fixed; inset: 16px; z-index: 99; background: rgba(40, 6, 18, 0.95);
+      border: 2px solid #fb7185; border-radius: 16px; padding: 20px; color: #ffe4e6; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="fairy-overlay" class="hidden"></canvas>
+
+  <div id="audio-tip">♪ 輕觸畫面啟用背景音樂</div>
+  <div id="boss-intro-banner" class="hidden">✦ 星穹魔王降臨 ✦</div>
+  <div id="ending-caption" class="hidden">✦ 月光重臨 · 琉璃塔綻放 ✦</div>
+
+  <div id="title-ui">
+    <span class="sub">GLASS SPIRE · NOCTURNE</span>
+    <h1>月下琉璃塔</h1>
+    <div class="title-divider"></div>
+    <div id="title-btns">
+      <button id="btn-start" class="btn primary" type="button">開始攀塔</button>
+      <button id="btn-settings" class="btn" type="button">設定</button>
+      <button id="btn-howto" class="btn" type="button">玩法說明</button>
+    </div>
+  </div>
+
+  <header id="hud" class="hidden">
+    <div class="pill" id="stage-txt">第 1 關｜鏡湖吊橋</div>
+    <div class="pill">
+      <span id="score-txt">0 分</span>
+      <span id="hp-txt">♥♥♥</span>
+      <button id="btn-hud-set" type="button">⚙</button>
+    </div>
+  </header>
+
+  <div id="pad" class="hidden">
+    <button type="button" data-dir="up" class="dpad up">▲</button>
+    <button type="button" data-dir="left" class="dpad left">◄</button>
+    <button type="button" data-dir="right" class="dpad right">►</button>
+  </div>
+
+  <div id="rpg-dialog" class="hidden">
+    <canvas id="rpg-portrait" width="128" height="152"></canvas>
+    <div class="rpg-body">
+      <div id="rpg-speaker">女騎士</div>
+      <div id="rpg-text">準備好攀登月下琉璃塔了嗎？</div>
+    </div>
+    <div class="rpg-next">▼ RPG</div>
+  </div>
+
+  <div id="taunt-banner" class="hidden"></div>
+  <div id="death-banner" class="hidden"></div>
+
+  <div id="modal-settings" class="modal center hidden">
+    <div class="box">
+      <h2>音量設定</h2>
+      <label>背景音樂 <span id="bgm-val">55%</span><input id="bgm-range" type="range" min="0" max="100" value="55" /></label>
+      <label>音效 <span id="sfx-val">75%</span><input id="sfx-range" type="range" min="0" max="100" value="75" /></label>
+      <button id="btn-close-set" class="btn primary" style="width:100%" type="button">完成</button>
+    </div>
+  </div>
+
+  <div id="modal-howto" class="modal center hidden">
+    <div class="box">
+      <h2>玩法說明</h2>
+      <p><b>走位與繞過：</b>左右鍵或 A/D 移動，空白鍵／W／▲ 跳躍；遇到守衛可直接走過，但未通關時門不會解鎖。</p>
+      <p><b>關卡題數：</b>第 1、2 關各需連續答對 2 題；第 3 關星穹魔王需連續答對 3 題。</p>
+      <p><b>中斷答題：</b>答題視窗開啟時按左右鍵或 A/D，會直接中斷答題並繞過守衛。</p>
+      <p><b>小精靈：</b>平常只會默默跟著，只有你按「✦ 提示小精靈解說」才會飛到題目框前面講解（無語音）。</p>
+      <button id="btn-close-howto" class="btn primary" style="width:100%" type="button">知道了</button>
+    </div>
+  </div>
+
+  <div id="modal-quiz" class="modal hidden">
+    <div class="box wide">
+      <div class="q-meta">
+        <span id="quiz-npc">守衛</span>
+        <span id="quiz-step">連對 0 / 2</span>
+      </div>
+      <h3 id="quiz-q"></h3>
+      <div class="opts">
+        <button type="button" class="opt" data-opt="A" id="optA"></button>
+        <button type="button" class="opt" data-opt="B" id="optB"></button>
+        <button type="button" class="opt" data-opt="C" id="optC"></button>
+      </div>
+      <div class="quiz-actions">
+        <button id="btn-hint" class="btn-hint" type="button">✦ 提示小精靈解說</button>
+        <span class="quiz-interrupt-tip">按 ◄ / ► 或 A / D 可直接中斷並繞過守衛</span>
+      </div>
+      <p id="hint-txt" class="hidden"></p>
+    </div>
+  </div>
+
+  <div id="modal-end" class="modal center hidden">
+    <div class="box">
+      <h2 id="end-title"></h2>
+      <p id="end-villain" class="hidden"></p>
+      <p id="end-score"></p>
+      <div class="row">
+        <button id="btn-retry" class="btn primary" type="button">再玩一次</button>
+        <button id="btn-home" class="btn" type="button">回首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="err-box" class="hidden"></div>
+
+  <script>
+  (function () {
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const fairyCanvas = document.getElementById('fairy-overlay');
+    const fctx = fairyCanvas.getContext('2d');
+    const portraitCanvas = document.getElementById('rpg-portrait');
+    const pctx = portraitCanvas.getContext('2d');
+    const audioTip = document.getElementById('audio-tip');
+    const bossIntroBanner = document.getElementById('boss-intro-banner');
+    const endingCaption = document.getElementById('ending-caption');
+
+    function showError(msg) {
+      const el = document.getElementById('err-box');
+      el.textContent = '渲染錯誤：' + msg;
+      el.classList.remove('hidden');
+    }
+
+    const QUESTIONS = [
+      { q: "收到簡訊說「包裹異常請點連結補繳運費」，最安全的做法是？", a: "直接點連結輸入信用卡", b: "關閉簡訊並回官方 App 查詢", c: "轉發給群組問大家", ans: "B", h: "核對來源永遠回官方管道，不從簡訊連結填資料。" },
+      { q: "只有 3 篇貼文的帳號抽獎要轉發，該怎麼判斷？", a: "先查帳號歷程與官方公告", b: "立刻填表單留電話", c: "看按讚最高那則留言", ans: "A", h: "先看帳號經營時間與官方聲明，別被表面數字帶走。" },
+      { q: "下列哪種密碼最不容易被猜中？", a: "12345678", b: "自己的生日加名字", c: "大小寫英文加數字與符號", ans: "C", h: "越長、沒有個資關聯、混合字元越安全。" },
+      { q: "在公共 Wi-Fi 登入重要帳號時，哪種風險最高？", a: "開啟雙重驗證", b: "在未加密網頁輸入帳密", c: "登出後關閉瀏覽器", ans: "B", h: "開放網路容易被側錄，敏感登入盡量避開明文頁。" },
+      { q: "AI 生成圖片最常見的辨識盲點是？", a: "畫質一定很模糊", b: "手指細節或光影邏輯可能錯", c: "絕不會有浮水印", ans: "B", h: "放大看關節、手指與反光方向是否合理。" },
+      { q: "朋友帳號私訊借錢還附短網址，第一步是？", a: "先匯款再說", b: "換其他管道打電話確認", c: "封鎖當沒事", ans: "B", h: "帳號可能被盜，用原本就聯絡得上的管道求證。" },
+      { q: "雙重驗證（2FA）的主要好處是？", a: "不用記密碼", b: "多一層驗證降低被盜風險", c: "自動擋掉廣告", ans: "B", h: "就算密碼外洩，沒有第二道驗證也難直接登入。" },
+      { q: "看到聳動標題「一週瘦十公斤」，最適合的做法是？", a: "查證權威來源或研究", b: "立刻下單買三組", c: "只看第一則留言", ans: "A", h: "情緒越強烈的標題越需要反向查證證據。" },
+      { q: "手電筒 App 要求讀取通訊錄與簡訊，應該？", a: "全允許比較順", b: "拒絕不合理權限或換 App", c: "重開機再按允許", ans: "B", h: "權限要符合功能合理性，過度索取就是警訊。" },
+      { q: "網購賣家要求跳出平台私下轉帳，風險是？", a: "失去保障且難追回款項", b: "省手續費", c: "出貨更快", ans: "A", h: "離開交易保護機制後，糾紛通常最難追回。" },
+      { q: "備份重要作業與照片最穩妥的是？", a: "放同一資料夾", b: "雲端加外接硬碟雙備份", c: "傳 Line 再收回", ans: "B", h: "單一載具損壞或帳號鎖定都會斷線，雙備份最穩。" },
+      { q: "假冒客服要求遠端遙控解除分期，正確做法？", a: "裝遙控軟體", b: "掛斷並撥 165 或銀行專線", c: "唸驗證碼給對方", ans: "B", h: "銀行不會用遠端遙控取消扣款。" },
+      { q: "看到免費 Wi-Fi 要求輸入身分證與銀行密碼，應該？", a: "立刻輸入連線", b: "斷開連線改用行動網路", c: "先截圖再登入", ans: "B", h: "免費用網不需要交出敏感帳密與證件。" },
+      { q: "收到自稱「檢察官」來電說帳戶涉案要監管，正確做法？", a: "依指示轉帳保管", b: "掛斷並向 165 或警局查證", c: "加對方 Line 傳存摺", ans: "B", h: "司法單位不會要求轉帳或交付帳戶。" },
+      { q: "下載破解版軟體最常見的隱藏風險是？", a: "效能變更好", b: "夾帶木馬或勒索程式", c: "自動取得正版授權", ans: "B", h: "來路不明的破解檔常是惡意程式溫床。" }
+    ];
+
+    const STAGE_NEED_Q = [2, 2, 3];
+    const LAST_WORDS = [
+      '吊橋的風吹散了……記得別點來路不明的簡訊連結……',
+      '琉璃大廳碎了……我還沒喝完那杯溫好的魔藥……',
+      '星穹王座崩塌了……原來真正的防線，是清醒的頭腦……'
+    ];
+
+    const STAGES = [
+      { name: '第 1 關｜鏡湖吊橋', interior: false, skyTop: '#05091d', skyMid: '#133560', skyBot: '#60a5fa', glassLight: '#e0f2fe', glassMid: '#38bdf8', spireTrim: '#bae6fd', ground: '#0f1b2e', grass: '#67e8f9', lantern: '#fef3c7', moon: '#fef9c3' },
+      { name: '第 2 關｜琉璃大廳', interior: true,  skyTop: '#0f0824', skyMid: '#281552', skyBot: '#6d28d9', glassLight: '#f3e8ff', glassMid: '#a78bfa', spireTrim: '#fbcfe8', ground: '#160d2a', grass: '#f472b6', lantern: '#fde68a', moon: '#f5d0fe' },
+      { name: '第 3 關｜星穹王座', interior: true,  skyTop: '#070312', skyMid: '#3b0764', skyBot: '#be185d', glassLight: '#fdf2f8', glassMid: '#e879f9', spireTrim: '#fde047', ground: '#130724', grass: '#fb7185', lantern: '#fde047', moon: '#fde68a' }
+    ];
+
+    const WRONG_TAUNTS = [
+      '琉璃裂縫都笑出聲了，這點防線也想闖？',
+      '魔藥鍋已經替你溫好苦水，下次先看清再拔劍。',
+      '星盤判你失準，再錯一次就把你請出城門！',
+      '月光都替你捏把冷汗，連線索都沒接住嗎？',
+      '結界紋絲不動，你的推理還差最後一縷星火。'
+    ];
+
+    const VILLAIN_LINES = [
+      '連這點訊號都守不住，也想踏進月下琉璃塔？',
+      '第二關守不住？滾出城堡大門吧！魔藥都幫你配好了！',
+      '星穹王座的三重結界只認得清醒的人，你還差得遠呢。'
+    ];
+
+    function renderPrincessCanvas(t) {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 114;
+      const g = c.getContext('2d');
+
+      g.save();
+      g.translate(48, 42);
+      g.strokeStyle = 'rgba(253, 224, 71, 0.58)';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(0, 0, 28 + Math.sin(t * 3.5) * 1.6, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(249, 168, 212, 0.45)';
+      g.setLineDash([5, 5]);
+      g.beginPath(); g.arc(0, 0, 34, 0, Math.PI * 2); g.stroke();
+      g.restore();
+
+      const hairGrad = g.createLinearGradient(0, 12, 0, 96);
+      hairGrad.addColorStop(0, '#fef08a');
+      hairGrad.addColorStop(0.55, '#f59e0b');
+      hairGrad.addColorStop(1, '#d97706');
+      g.fillStyle = '#2a0d2e';
+      g.beginPath();
+      g.moveTo(24, 24); g.quadraticCurveTo(10, 56, 16, 94); g.quadraticCurveTo(32, 98, 48, 92);
+      g.quadraticCurveTo(64, 98, 80, 94); g.quadraticCurveTo(86, 56, 72, 24);
+      g.closePath(); g.fill();
+
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(26, 26); g.quadraticCurveTo(14, 56, 20, 91); g.quadraticCurveTo(34, 94, 48, 89);
+      g.quadraticCurveTo(62, 94, 76, 91); g.quadraticCurveTo(82, 56, 70, 26);
+      g.closePath(); g.fill();
+
+      const dressGrad = g.createLinearGradient(0, 52, 0, 106);
+      dressGrad.addColorStop(0, '#fbcfe8');
+      dressGrad.addColorStop(0.55, '#f472b6');
+      dressGrad.addColorStop(1, '#db2777');
+      g.fillStyle = '#2a0d2e';
+      g.beginPath();
+      g.moveTo(35, 54); g.lineTo(61, 54); g.lineTo(82, 104); g.lineTo(14, 104); g.closePath(); g.fill();
+
+      g.fillStyle = dressGrad;
+      g.beginPath();
+      g.moveTo(37, 56); g.lineTo(59, 56); g.lineTo(78, 102); g.lineTo(18, 102); g.closePath(); g.fill();
+
+      g.fillStyle = '#fef08a';
+      g.fillRect(36, 58, 24, 5);
+      g.fillStyle = '#fdf2f8';
+      for (let x = 22; x <= 70; x += 12) {
+        g.beginPath(); g.arc(x + 4, 101, 6, Math.PI, 0); g.fill();
+      }
+
+      g.fillStyle = '#fff1f2';
+      g.beginPath(); g.ellipse(48, 36, 17, 19, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fde047';
+      g.beginPath();
+      g.moveTo(30, 32); g.quadraticCurveTo(48, 16, 66, 32);
+      g.lineTo(63, 38); g.lineTo(55, 31); g.lineTo(48, 39); g.lineTo(41, 31); g.lineTo(33, 38);
+      g.closePath(); g.fill();
+
+      g.fillStyle = '#4c1d95';
+      g.fillRect(38, 36, 5, 7); g.fillRect(53, 36, 5, 7);
+      g.fillStyle = '#ffffff';
+      g.fillRect(39, 36, 2, 3); g.fillRect(54, 36, 2, 3);
+      g.fillStyle = '#fb7185';
+      g.fillRect(34, 44, 6, 3); g.fillRect(56, 44, 6, 3);
+
+      g.fillStyle = '#fde047';
+      g.beginPath();
+      g.moveTo(32, 20); g.lineTo(36, 9); g.lineTo(48, 16); g.lineTo(60, 9); g.lineTo(64, 20);
+      g.closePath(); g.fill();
+      g.fillStyle = '#38bdf8'; g.fillRect(46, 12, 4, 4);
+      g.fillStyle = '#f472b6'; g.fillRect(36, 14, 3, 3); g.fillRect(57, 14, 3, 3);
+
+      const out = document.createElement('canvas');
+      out.width = 128; out.height = 152;
+      out.getContext('2d').drawImage(c, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    function renderCharCanvas(kind, t) {
+      if (kind === 'princess') return renderPrincessCanvas(t || 0);
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 76;
+      const g = c.getContext('2d');
+      function rect(x, y, w, h, color) {
+        g.fillStyle = color;
+        g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+      if (kind === 'knight') {
+        rect(14, 34, 36, 30, '#1a102b');
+        rect(16, 36, 32, 26, '#9d4edd');
+        rect(20, 38, 24, 20, '#c77dff');
+        rect(23, 56, 6, 14, '#1a102b'); rect(24, 56, 4, 12, '#e2e8f0');
+        rect(35, 56, 6, 14, '#1a102b'); rect(36, 56, 4, 12, '#e2e8f0');
+        rect(21, 36, 22, 20, '#1a102b');
+        rect(23, 38, 18, 16, '#f8fafc');
+        rect(27, 39, 10, 5, '#f472b6');
+        rect(16, 10, 32, 30, '#1a102b');
+        rect(18, 12, 28, 26, '#6b442a');
+        rect(21, 18, 22, 18, '#fde6c4');
+        rect(20, 14, 24, 9, '#6b442a');
+        rect(22, 22, 18, 3, '#6b442a');
+        rect(24, 26, 4, 5, '#1e1b4b'); rect(25, 26, 2, 2, '#ffffff');
+        rect(36, 26, 4, 5, '#1e1b4b'); rect(37, 26, 2, 2, '#ffffff');
+        rect(22, 31, 4, 2, '#fda4af'); rect(38, 31, 4, 2, '#fda4af');
+        rect(28, 10, 8, 5, '#7dd3fc');
+        rect(49, 24, 4, 34, '#e0f2fe'); rect(47, 46, 8, 3, '#fde047');
+      } else if (kind === 'guard') {
+        rect(16, 30, 32, 38, '#12071e');
+        rect(18, 32, 28, 34, '#3b0764');
+        rect(22, 36, 20, 26, '#6d28d9');
+        rect(18, 12, 28, 24, '#12071e');
+        rect(20, 14, 24, 20, '#4c1d95');
+        rect(23, 20, 18, 11, '#e9d5ff');
+        rect(25, 24, 4, 4, '#fb7185'); rect(35, 24, 4, 4, '#fb7185');
+        rect(24, 6, 16, 10, '#7c3aed'); rect(29, 2, 6, 6, '#fde047');
+      } else if (kind === 'boss') {
+        rect(12, 26, 40, 44, '#090314');
+        rect(14, 28, 36, 40, '#3b0764');
+        rect(20, 34, 24, 28, '#1e1b4b');
+        rect(18, 10, 28, 22, '#090314');
+        rect(20, 12, 24, 18, '#f8fafc');
+        rect(24, 20, 4, 4, '#e11d48'); rect(36, 20, 4, 4, '#e11d48');
+        rect(20, 4, 24, 8, '#fde047'); rect(24, 2, 4, 4, '#fb7185'); rect(36, 2, 4, 4, '#fb7185');
+      } else if (kind === 'fairy') {
+        const flap = Math.sin(t * 14) > 0 ? 0 : 3;
+        rect(6, 16 + flap, 14, 14, '#a7f3d0');
+        rect(44, 16 + flap, 14, 14, '#a7f3d0');
+        rect(22, 18, 20, 24, '#064e3b');
+        rect(24, 20, 16, 20, '#34d399');
+        rect(26, 26, 3, 4, '#0f172a'); rect(35, 26, 3, 4, '#0f172a');
+      }
+      const out = document.createElement('canvas');
+      out.width = 128; out.height = 152;
+      out.getContext('2d').drawImage(c, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    const STATIC_CHARS = {
+      knight: renderCharCanvas('knight', 0),
+      guard: renderCharCanvas('guard', 0),
+      boss: renderCharCanvas('boss', 0),
+      princess: renderCharCanvas('princess', 0)
+    };
+
+    let questionDeck = [];
+    function drawUniqueQuestions(count) {
+      const picked = [];
+      while (picked.length < count) {
+        if (questionDeck.length === 0) {
+          questionDeck = QUESTIONS.map(function (_, idx) { return idx; });
+          for (let i = questionDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = questionDeck[i]; questionDeck[i] = questionDeck[j]; questionDeck[j] = tmp;
+          }
+        }
+        picked.push(QUESTIONS[questionDeck.pop()]);
+      }
+      return picked;
+    }
+
+    let audioCtx = null, noiseBuffer = null, masterGain = null, bgmGain = null, sfxGain = null;
+    let bgmVol = 0.55, sfxVol = 0.75;
+    let titleStep = 0, nocturneStep = 0;
+
+    function syncGains() {
+      if (!audioCtx || !bgmGain || !sfxGain) return;
+      const now = audioCtx.currentTime;
+      bgmGain.gain.setTargetAtTime(bgmVol, now, 0.03);
+      sfxGain.gain.setTargetAtTime(sfxVol, now, 0.03);
+    }
+    function updateAudioTip() {
+      if (audioCtx && audioCtx.state === 'running') audioTip.classList.add('hidden');
+      else audioTip.classList.remove('hidden');
+    }
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain(); bgmGain = audioCtx.createGain(); sfxGain = audioCtx.createGain();
+          bgmGain.connect(masterGain); sfxGain.connect(masterGain); masterGain.connect(audioCtx.destination);
+          syncGains();
+        }
+        if (!noiseBuffer) {
+          const len = audioCtx.sampleRate * 0.6;
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().then(updateAudioTip).catch(function () {});
+        else updateAudioTip();
+        return audioCtx;
+      } catch (_) { return null; }
+    }
+    ensureAudio();
+    audioTip.addEventListener('click', ensureAudio);
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, ensureAudio, { passive: true });
+    });
+
+    function playTone(freq, dur, type, vol, delay, endFreq, bus) {
+      const ctxA = ensureAudio();
+      if (!ctxA || freq <= 0 || vol <= 0.0005) return;
+      const now = ctxA.currentTime + (delay || 0);
+      const osc = ctxA.createOscillator(), gain = ctxA.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain); gain.connect(bus === 'sfx' ? sfxGain : bgmGain);
+      osc.start(now); osc.stop(now + dur + 0.05);
+    }
+    function playNoise(dur, filterFreq, type, vol, delay) {
+      const ctxA = ensureAudio();
+      if (!ctxA || !noiseBuffer || vol <= 0.0005) return;
+      const now = ctxA.currentTime + (delay || 0);
+      const src = ctxA.createBufferSource(); src.buffer = noiseBuffer;
+      const filter = ctxA.createBiquadFilter(); filter.type = type || 'bandpass'; filter.frequency.setValueAtTime(filterFreq || 1200, now);
+      const gain = ctxA.createGain(); gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(vol, now + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(filter); filter.connect(gain); gain.connect(sfxGain);
+      src.start(now); src.stop(now + dur + 0.03);
+    }
+
+    function playBossIntroSound() {
+      ensureAudio();
+      if (sfxVol <= 0) return;
+      playTone(65.41, 1.85, 'sine', 0.22, 0, 0, 'sfx');
+      playTone(130.81, 1.5, 'triangle', 0.14, 0.06, 0, 'sfx');
+      const chime = [293.66, 440.00, 587.33, 659.25, 880.00];
+      chime.forEach(function (f, idx) {
+        playTone(f, 0.85, 'sine', 0.12, 0.14 + idx * 0.16, 0, 'sfx');
+        playTone(f * 2, 0.45, 'triangle', 0.04, 0.16 + idx * 0.16, 0, 'sfx');
+      });
+    }
+    function playBossFinisherSound() {
+      ensureAudio();
+      if (sfxVol <= 0) return;
+      playTone(130.81, 1.1, 'triangle', 0.16, 0, 0, 'sfx');
+      playTone(523.25, 0.9, 'sine', 0.16, 0.08, 0, 'sfx');
+      playTone(783.99, 0.95, 'sine', 0.16, 0.16, 0, 'sfx');
+      playTone(1046.50, 1.1, 'sine', 0.17, 0.24, 0, 'sfx');
+      playTone(1567.98, 1.35, 'triangle', 0.14, 0.34, 0, 'sfx');
+    }
+    function playDefeatSound() {
+      ensureAudio();
+      if (sfxVol <= 0) return;
+      playTone(261.63, 0.55, 'triangle', 0.13, 0.04, 196.00, 'sfx');
+      playTone(196.00, 0.65, 'triangle', 0.13, 0.24, 146.83, 'sfx');
+      playTone(146.83, 0.95, 'sine', 0.15, 0.46, 82.41, 'sfx');
+    }
+    function playEndingFanfare() {
+      ensureAudio();
+      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+      notes.forEach(function (n, i) {
+        playTone(n, 0.95, 'sine', 0.11, i * 0.18, 0, 'sfx');
+        playTone(n * 0.5, 1.3, 'triangle', 0.05, i * 0.18, 0, 'sfx');
+      });
+    }
+
+    const TITLE_BOX = [587.33, 0, 739.99, 880.00, 1174.66, 0, 880.00, 739.99, 493.88, 0, 739.99, 987.77, 1108.73, 0, 987.77, 739.99, 392.00, 0, 587.33, 739.99, 880.00, 0, 739.99, 659.25, 440.00, 0, 659.25, 880.00, 987.77, 0, 880.00, 739.99];
+    setInterval(function () {
+      if (state !== 'TITLE' || bgmVol <= 0 || !audioCtx || audioCtx.state !== 'running') return;
+      const idx = titleStep % TITLE_BOX.length;
+      if (TITLE_BOX[idx] > 0) { playTone(TITLE_BOX[idx], 0.75, 'sine', 0.075, 0, 0, 'bgm'); playTone(TITLE_BOX[idx] * 0.5, 1.5, 'sine', 0.04, 0, 0, 'bgm'); }
+      titleStep++;
+    }, 390);
+
+    const NOCT_MEL = [523.25, 0, 659.25, 783.99, 659.25, 0, 587.33, 0, 493.88, 0, 587.33, 659.25, 523.25, 0, 440.00, 0, 440.00, 0, 523.25, 659.25, 783.99, 0, 659.25, 0, 587.33, 0, 493.88, 0, 523.25, 0, 0, 0];
+    const NOCT_BASS = [130.81, 0, 0, 0, 196.00, 0, 0, 0, 146.83, 0, 0, 0, 196.00, 0, 0, 0, 110.00, 0, 0, 0, 164.81, 0, 0, 0, 146.83, 0, 0, 0, 130.81, 0, 0, 0];
+    setInterval(function () {
+      if (state === 'TITLE' || state === 'END' || state === 'BOSS_INTRO' || bgmVol <= 0 || !audioCtx || audioCtx.state !== 'running') return;
+      const idx = nocturneStep % NOCT_MEL.length;
+      if (NOCT_MEL[idx] > 0) playTone(NOCT_MEL[idx], 0.82, 'sine', 0.065, 0, 0, 'bgm');
+      if (NOCT_BASS[idx] > 0) playTone(NOCT_BASS[idx], 1.65, 'sine', 0.075, 0, 0, 'bgm');
+      nocturneStep++;
+    }, 460);
+
+    function playAttackFxSound(mode, isBoss, unlockAfter, isBossFinisher) {
+      if (sfxVol <= 0) return;
+      if (isBossFinisher) { playBossFinisherSound(); return; }
+      if (mode === 'PLAYER_ATK') {
+        playNoise(0.22, isBoss ? 2400 : 1900, 'bandpass', 0.16, 0.02);
+        playTone(659.25, 0.22, 'sine', 0.13, 0.22, 0, 'sfx');
+        playTone(987.77, 0.28, 'triangle', 0.12, 0.27, 0, 'sfx');
+        playTone(unlockAfter ? 1567.98 : 1318.51, 0.42, 'sine', 0.13, 0.32, 0, 'sfx');
+      } else {
+        playTone(isBoss ? 360 : 480, 0.26, 'sawtooth', 0.09, 0.02, 140, 'sfx');
+        playNoise(0.28, 420, 'lowpass', 0.2, 0.24);
+      }
+    }
+
+    let state = 'TITLE', stageIdx = 0, stageQs = [], streak = 0, unlocked = false, cooldown = 0;
+    let score = 0, lives = 3, fairySummoned = false, hintBeamTimer = 0, lastTauntIdx = -1;
+    let kickTimer = 0, kickX = 0, kickY = 0;
+    let rescueTimer = 0, rescueMax = 270, defeatTimer = 0, defeatMax = 145, shakeTimer = 0, princessStep = 0;
+    let lastWordsTimer = 0, pendingRescueAfterDeath = false;
+    let bossIntroTimer = 0, bossIntroMax = 135;
+
+    const combat = {
+      active: false, mode: 'NONE', isBoss: false, isBossFinisher: false, timer: 0, maxTimer: 52,
+      unlockAfter: false, finishStageRescue: false, defeatAfter: false,
+      knightOffsetX: 0, enemyOffsetX: 0, slashProgress: 0,
+      projX: 0, projY: 0, projHit: false, flashEnemy: 0, flashKnight: 0, beamAlpha: 0
+    };
+
+    const knight = { x: 150, y: 0, vy: 0, grounded: true, facing: 1 };
+    const fairy = { x: 120, y: 120, startX: 120, startY: 120, flyArc: 0 };
+    const keys = {}, pad = { up: false, left: false, right: false };
+    const fairyTrail = [], sparkles = [], shockwaves = [];
+    const coins = [0.28, 0.36, 0.62].map(function (r) { return { r: r, taken: false }; });
+
+    const stars = Array.from({ length: 84 }, function (_, i) { return { x: (i * 97) % 1800, y: (i * 53) % 520, r: 1.1 + (i % 3) * 0.8, phase: i * 0.55 }; });
+    const petals = Array.from({ length: 38 }, function (_, i) { return { x: (i * 61) % 1600, y: (i * 47) % 720, r: 2.2 + (i % 3), spd: 0.48 + (i % 4) * 0.22, phase: i * 0.7 }; });
+    const runes = Array.from({ length: 12 }, function (_, i) { return { x: (i * 157 + 60) % 1600, y: 140 + (i * 43) % 280, phase: i * 1.1, sym: i % 2 === 0 ? '✦' : '✧' }; });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(800, Math.floor(window.innerWidth * dpr));
+      canvas.height = Math.max(460, Math.floor(window.innerHeight * dpr));
+      fairyCanvas.width = canvas.width; fairyCanvas.height = canvas.height;
+      knight.y = canvas.height * 0.78;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function say(speaker, text, kind, badgeColor) {
+      const box = document.getElementById('rpg-dialog');
+      document.getElementById('rpg-speaker').textContent = speaker;
+      document.getElementById('rpg-speaker').style.background = badgeColor || '#fbcfe8';
+      document.getElementById('rpg-text').textContent = text;
+      pctx.clearRect(0, 0, portraitCanvas.width, portraitCanvas.height);
+      const sp = kind === 'fairy' ? renderCharCanvas('fairy', performance.now() / 1000) : (STATIC_CHARS[kind] || STATIC_CHARS.knight);
+      pctx.drawImage(sp, 0, 0, portraitCanvas.width, portraitCanvas.height);
+      box.classList.remove('hidden');
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.add('hidden'); }, 1800);
+    }
+    function showTaunt(line) {
+      const el = document.getElementById('taunt-banner');
+      el.innerHTML = '<span class="floral-frame floral-corners"><span class="floral-cap">❀</span><span>' + line + '</span><span class="floral-cap">❀</span></span>';
+      el.classList.remove('hidden');
+      clearTimeout(showTaunt._t); showTaunt._t = setTimeout(function () { el.classList.add('hidden'); }, 2400);
+    }
+    function triggerLastWords(afterRescue) {
+      const line = LAST_WORDS[stageIdx % LAST_WORDS.length];
+      const el = document.getElementById('death-banner');
+      el.innerHTML = '<span class="floral-frame floral-corners"><span class="floral-cap">✦</span><span>遺言：「' + line + '」</span><span class="floral-cap">✦</span></span>';
+      el.classList.remove('hidden');
+      say(stageIdx === 2 ? '深淵魔王' : '琉璃守衛', '遺言：' + line, stageIdx === 2 ? 'boss' : 'guard', '#fde047');
+      spawnBurst(canvas.width * 0.46, canvas.height * 0.78 - 70, 38, '#e9d5ff');
+      lastWordsTimer = 140; pendingRescueAfterDeath = !!afterRescue; state = 'LAST_WORDS';
+    }
+    function nextWrongTaunt() {
+      let idx = Math.floor(Math.random() * WRONG_TAUNTS.length);
+      if (idx === lastTauntIdx && WRONG_TAUNTS.length > 1) idx = (idx + 1) % WRONG_TAUNTS.length;
+      lastTauntIdx = idx; return WRONG_TAUNTS[idx];
+    }
+    function syncHud() {
+      document.getElementById('stage-txt').textContent = STAGES[stageIdx].name;
+      document.getElementById('score-txt').textContent = score + ' 分';
+      document.getElementById('hp-txt').textContent = '♥'.repeat(Math.max(0, lives)) || '♡';
+    }
+    function startBossIntro() {
+      state = 'BOSS_INTRO'; bossIntroTimer = bossIntroMax; shakeTimer = 26;
+      bossIntroBanner.classList.remove('hidden');
+      say('深淵魔王', '星穹王座的門已開……公主已被鎖進星芒籠子了！', 'boss', '#f472b6');
+      spawnShockwave(canvas.width * 0.46, canvas.height * 0.78 - 66, '#f472b6', 220);
+      playBossIntroSound();
+    }
+    function loadStage(idx) {
+      stageIdx = idx; streak = 0; unlocked = false; cooldown = 0; fairySummoned = false; hintBeamTimer = 0;
+      combat.active = false; lastWordsTimer = 0; pendingRescueAfterDeath = false;
+      document.getElementById('death-banner').classList.add('hidden');
+      coins.forEach(function (c) { c.taken = false; });
+      knight.x = canvas.width * 0.14; knight.y = canvas.height * 0.78; knight.vy = 0; knight.grounded = true; knight.facing = 1;
+      syncHud();
+      if (idx === 0) say('女騎士', '鏡湖吊橋的月光好亮，先連續答對 2 題解開傳送門吧。', 'knight', '#bae6fd');
+      if (idx === 1) say('琉璃守衛', '琉璃大廳可沒那麼好闖！答錯歸零會直接被踢出大門。', 'guard', '#e9d5ff');
+      if (idx === 2) startBossIntro();
+    }
+    function startGame() {
+      ensureAudio();
+      score = 0; lives = 3; nocturneStep = 0;
+      kickTimer = 0; rescueTimer = 0; defeatTimer = 0; shakeTimer = 0; princessStep = 0;
+      sparkles.length = 0; shockwaves.length = 0;
+      stageQs = [drawUniqueQuestions(3), drawUniqueQuestions(3), drawUniqueQuestions(4)];
+      loadStage(0);
+      state = 'PLAY';
+      document.getElementById('title-ui').classList.add('hidden');
+      document.getElementById('modal-end').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('pad').classList.remove('hidden');
+      toast('進入 ' + STAGES[0].name);
+    }
+    function triggerJump() {
+      if (state === 'PLAY' && knight.grounded) { knight.vy = -11.5; knight.grounded = false; playTone(440, 0.14, 'sine', 0.08, 0, 0, 'sfx'); }
+    }
+    function openQuiz() {
+      const need = STAGE_NEED_Q[stageIdx]; state = 'QUIZ'; fairySummoned = false; hintBeamTimer = 0; fairyCanvas.classList.add('hidden');
+      say(stageIdx === 2 ? '深淵魔王' : '琉璃守衛', '站住！這關需要連續答對 ' + need + ' 題。', stageIdx === 2 ? 'boss' : 'guard', '#f9a8d4');
+      renderQuizQuestion(); document.getElementById('modal-quiz').classList.remove('hidden');
+    }
+    function interruptQuiz(dir) {
+      if (state !== 'QUIZ') return;
+      document.getElementById('modal-quiz').classList.add('hidden'); fairySummoned = false; hintBeamTimer = 0; fairyCanvas.classList.add('hidden');
+      cooldown = 48; state = 'PLAY'; knight.facing = dir; knight.x = Math.max(48, Math.min(canvas.width - 48, knight.x + dir * 64));
+      say('女騎士', '先繞過去再說，不過大門還沒解鎖。', 'knight', '#bae6fd'); toast('已中斷答題，可直接繞過守衛（大門未解鎖）');
+    }
+    function renderQuizQuestion() {
+      const need = STAGE_NEED_Q[stageIdx];
+      const deck = stageQs[stageIdx] || [];
+      const q = deck[streak % Math.max(1, deck.length)];
+      document.getElementById('quiz-npc').textContent = STAGES[stageIdx].name;
+      document.getElementById('quiz-step').textContent = '連對 ' + streak + ' / ' + need;
+      document.getElementById('quiz-q').textContent = q.q;
+      document.getElementById('optA').textContent = 'A. ' + q.a; document.getElementById('optB').textContent = 'B. ' + q.b; document.getElementById('optC').textContent = 'C. ' + q.c;
+      document.getElementById('hint-txt').classList.add('hidden'); document.getElementById('hint-txt').textContent = '✦ 小精靈解說：' + q.h;
+    }
+    function spawnBurst(x, y, count, color) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4; const spd = 2.2 + Math.random() * 6.5;
+        sparkles.push({ x: x, y: y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.8, life: 45 + Math.random() * 25, color: color });
+      }
+    }
+    function spawnShockwave(x, y, color, maxR) {
+      shockwaves.push({ x: x, y: y, r: 10, maxR: maxR || 95, life: 32, maxLife: 32, color: color });
+    }
+    function beginCombatFx(mode, opts) {
+      const w = canvas.width, h = canvas.height, baseY = h * 0.78, enemyX = w * 0.46, isBoss = stageIdx === 2;
+      const isBossFinisher = mode === 'PLAYER_ATK' && isBoss && !!(opts && opts.finishStageRescue);
+      state = 'COMBAT_FX'; combat.active = true; combat.mode = mode; combat.isBoss = isBoss; combat.isBossFinisher = isBossFinisher;
+      combat.timer = 0; combat.maxTimer = isBossFinisher ? 86 : (isBoss ? 60 : 46);
+      combat.unlockAfter = !!(opts && opts.unlockAfter); combat.finishStageRescue = !!(opts && opts.finishStageRescue); combat.defeatAfter = !!(opts && opts.defeatAfter);
+      combat.knightOffsetX = 0; combat.enemyOffsetX = 0; combat.slashProgress = 0; combat.projHit = false; combat.flashEnemy = 0; combat.flashKnight = 0;
+      combat.beamAlpha = combat.unlockAfter ? 1 : 0;
+      playAttackFxSound(mode, isBoss, combat.unlockAfter, isBossFinisher);
+      if (mode === 'PLAYER_ATK') {
+        knight.facing = 1; knight.x = Math.min(knight.x, enemyX - 115); combat.projX = knight.x + 56; combat.projY = baseY - 68;
+        say('女騎士', isBossFinisher ? '星穹聖光審判！破滅魔王結界！' : (isBoss ? '星穹十字破魔斬！' : (combat.unlockAfter ? '星輝破界斬！結界解鎖！' : '接招！星輝一閃！')), 'knight', '#fde68a');
+      } else {
+        combat.projX = enemyX - 42; combat.projY = baseY - 68;
+        say(isBoss ? '深淵魔王' : '琉璃守衛', isBoss ? '深淵隕石裂隙！接下這場審判！' : '吃我一記暗影魔彈！', isBoss ? 'boss' : 'guard', '#fda4af');
+      }
+    }
+    function answer(opt) {
+      const need = STAGE_NEED_Q[stageIdx];
+      const deck = stageQs[stageIdx] || [];
+      const q = deck[streak % Math.max(1, deck.length)];
+      const ok = opt === q.ans;
+      cooldown = 55; fairySummoned = false; hintBeamTimer = 0; fairyCanvas.classList.add('hidden'); document.getElementById('modal-quiz').classList.add('hidden');
+      if (ok) {
+        score += stageIdx === 2 ? 30 : 20;
+        streak++;
+        syncHud();
+        const willUnlock = streak >= need;
+        beginCombatFx('PLAYER_ATK', { unlockAfter: willUnlock, finishStageRescue: willUnlock && stageIdx === 2 });
+      } else {
+        streak = 0;
+        lives--;
+        syncHud();
+        showTaunt(nextWrongTaunt());
+        shakeTimer = stageIdx === 2 ? 34 : 24;
+        beginCombatFx('ENEMY_ATK', { defeatAfter: lives <= 0 });
+      }
+    }
+
+    function startRescueAnimation() {
+      state = 'RESCUE'; rescueTimer = rescueMax; princessStep = 0;
+      document.getElementById('hud').classList.add('hidden'); document.getElementById('pad').classList.add('hidden');
+      endingCaption.classList.remove('hidden');
+      say('公主', '籠子碎了……月光終於回到琉璃塔！', 'princess', '#fde047');
+      spawnBurst(canvas.width * 0.74 + 115, canvas.height * 0.78 - 64, 56, '#fde047');
+      spawnShockwave(canvas.width * 0.74 + 115, canvas.height * 0.78 - 64, '#fde047', 240);
+      playEndingFanfare();
+    }
+    function triggerDefeat() {
+      shakeTimer = 36; document.getElementById('hud').classList.add('hidden'); document.getElementById('pad').classList.add('hidden');
+      if (stageIdx === 1) {
+        state = 'KICK'; kickTimer = 78; kickX = knight.x; kickY = knight.y;
+        say('琉璃守衛', '第二關歸零！直接踢出大門！', 'guard', '#fda4af');
+        showTaunt(VILLAIN_LINES[1]);
+        playDefeatSound();
+      } else {
+        state = 'DEFEAT_ANIM'; defeatTimer = defeatMax;
+        say('深淵魔王', '深淵鎖鏈已合攏……下次再來救公主吧！', 'boss', '#fda4af');
+        showTaunt(VILLAIN_LINES[stageIdx % VILLAIN_LINES.length]);
+        spawnBurst(knight.x, canvas.height * 0.78 - 64, 34, '#a855f7');
+        playDefeatSound();
+      }
+    }
+    function finishGame(win) {
+      state = 'END'; fairySummoned = false; hintBeamTimer = 0; combat.active = false; combat.isBossFinisher = false;
+      bossIntroBanner.classList.add('hidden'); endingCaption.classList.add('hidden'); document.getElementById('death-banner').classList.add('hidden');
+      fairyCanvas.classList.add('hidden'); document.getElementById('rpg-dialog').classList.add('hidden');
+      document.getElementById('hud').classList.add('hidden'); document.getElementById('pad').classList.add('hidden');
+      document.getElementById('end-title').textContent = win ? '月光重臨，救出公主！' : '挑戰失敗';
+      document.getElementById('end-score').textContent = '最終得分：' + score + ' 分';
+      const vEl = document.getElementById('end-villain');
+      if (!win) { const line = VILLAIN_LINES[stageIdx % VILLAIN_LINES.length]; vEl.textContent = '反派配藥嗆聲：「' + line + '」'; vEl.classList.remove('hidden'); }
+      else vEl.classList.add('hidden');
+      document.getElementById('modal-end').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-start').onclick = startGame;
+    document.getElementById('btn-retry').onclick = startGame;
+    document.getElementById('btn-settings').onclick = function () { ensureAudio(); document.getElementById('modal-settings').classList.remove('hidden'); };
+    document.getElementById('btn-hud-set').onclick = function () { ensureAudio(); document.getElementById('modal-settings').classList.remove('hidden'); };
+    document.getElementById('btn-close-set').onclick = function () { document.getElementById('modal-settings').classList.add('hidden'); };
+    document.getElementById('btn-howto').onclick = function () { ensureAudio(); document.getElementById('modal-howto').classList.remove('hidden'); };
+    document.getElementById('btn-close-howto').onclick = function () { document.getElementById('modal-howto').classList.add('hidden'); };
+    document.getElementById('btn-home').onclick = function () {
+      titleStep = 0; state = 'TITLE'; bossIntroBanner.classList.add('hidden'); endingCaption.classList.add('hidden');
+      document.getElementById('rpg-dialog').classList.add('hidden'); document.getElementById('death-banner').classList.add('hidden');
+      document.getElementById('modal-end').classList.add('hidden'); document.getElementById('title-ui').classList.remove('hidden');
+    };
+    document.getElementById('btn-hint').onclick = function () {
+      ensureAudio();
+      const deck = stageQs[stageIdx] || [];
+      const hText = deck[streak % Math.max(1, deck.length)].h;
+      document.getElementById('hint-txt').classList.remove('hidden');
+      say('小精靈', '解說：' + hText, 'fairy', '#80ed99');
+      fairySummoned = true; fairyCanvas.classList.remove('hidden');
+      fairy.startX = fairy.x; fairy.startY = fairy.y; fairy.flyArc = 1; hintBeamTimer = 120;
+      playTone(1046.5, 0.24, 'sine', 0.1, 0, 0, 'sfx');
+    };
+    document.querySelectorAll('.opt').forEach(function (b) { b.onclick = function () { answer(b.dataset.opt); }; });
+    document.getElementById('bgm-range').oninput = function (e) { ensureAudio(); bgmVol = e.target.value / 100; syncGains(); document.getElementById('bgm-val').textContent = e.target.value + '%'; };
+    document.getElementById('sfx-range').oninput = function (e) { ensureAudio(); sfxVol = e.target.value / 100; syncGains(); document.getElementById('sfx-val').textContent = e.target.value + '%'; };
+
+    window.addEventListener('keydown', function (e) {
+      keys[e.code] = true;
+      if (state === 'QUIZ') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { interruptQuiz(-1); return; }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') { interruptQuiz(1); return; }
+      }
+      if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') triggerJump();
+    });
+    window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+    document.querySelectorAll('#pad .dpad').forEach(function (btn) {
+      const dir = btn.dataset.dir;
+      function setDir(v) { pad[dir] = v; btn.classList.toggle('active', v); }
+      btn.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); ensureAudio(); setDir(true);
+        if (state === 'QUIZ' && (dir === 'left' || dir === 'right')) { interruptQuiz(dir === 'left' ? -1 : 1); return; }
+        if (dir === 'up') triggerJump();
+      });
+      btn.addEventListener('pointerup', function () { setDir(false); });
+      btn.addEventListener('pointerleave', function () { setDir(false); });
+      btn.addEventListener('pointercancel', function () { setDir(false); });
+    });
+
+    function drawGlassSpire(x, baseY, w, h, spireH, th, lit, t) {
+      const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      g.addColorStop(0, '#0f172a'); g.addColorStop(0.28, th.glassMid); g.addColorStop(0.55, th.glassLight); g.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = g; ctx.fillRect(x - w / 2, baseY - h, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2, baseY - h, w, h);
+      ctx.fillStyle = lit ? th.lantern : th.glassMid;
+      for (let r = 0; r < 4; r++) {
+        const wy = baseY - h + 26 + r * 34;
+        if (wy < baseY - 22) {
+          ctx.fillRect(x - w * 0.16, wy, w * 0.32, 16);
+          if (lit || state === 'RESCUE') {
+            ctx.fillStyle = 'rgba(254, 243, 199, 0.28)'; ctx.fillRect(x - w * 0.24, wy - 4, w * 0.48, 24); ctx.fillStyle = th.lantern;
+          }
+        }
+      }
+      ctx.fillStyle = th.spireTrim;
+      ctx.beginPath(); ctx.moveTo(x - w * 0.72, baseY - h + 2); ctx.quadraticCurveTo(x, baseY - h - spireH * 1.25, x + w * 0.72, baseY - h + 2); ctx.closePath(); ctx.fill();
+      if (lit || state === 'RESCUE') {
+        const glow = 0.5 + 0.5 * Math.sin(t * 2.5 + x * 0.01);
+        ctx.fillStyle = 'rgba(254, 249, 195, ' + (0.5 + glow * 0.45).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(x, baseY - h - spireH * 0.65, 6 + glow * 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawStageBackground(t) {
+      const w = canvas.width, h = canvas.height, baseY = h * 0.78, th = STAGES[stageIdx];
+      const sky = ctx.createLinearGradient(0, 0, 0, baseY);
+      sky.addColorStop(0, th.skyTop); sky.addColorStop(0.55, th.skyMid); sky.addColorStop(1, th.skyBot);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, baseY);
+
+      const mx = w * 0.22, my = h * 0.22;
+      const moonHalo = ctx.createRadialGradient(mx, my, 18, mx, my, state === 'RESCUE' ? 280 : 190);
+      moonHalo.addColorStop(0, 'rgba(254, 249, 195, 0.56)'); moonHalo.addColorStop(0.45, 'rgba(244, 114, 182, 0.18)'); moonHalo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = moonHalo; ctx.beginPath(); ctx.arc(mx, my, state === 'RESCUE' ? 280 : 190, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.moon; ctx.beginPath(); ctx.arc(mx, my, 46, 0, Math.PI * 2); ctx.fill();
+
+      stars.forEach(function (s, i) {
+        const a = 0.25 + 0.75 * Math.abs(Math.sin(t * 1.6 + s.phase));
+        ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')';
+        const sx = s.x % w, sy = s.y % (baseY * 0.7);
+        ctx.fillRect(sx, sy, s.r * 1.5, s.r * 1.5);
+        if (i % 9 === 0 && a > 0.72) { ctx.fillRect(sx - 4, sy + 1, 10, 1); ctx.fillRect(sx + 1, sy - 4, 1, 10); }
+      });
+      runes.forEach(function (r) {
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.35)'; ctx.font = '14px serif';
+        ctx.fillText(r.sym, r.x % w, r.y + Math.sin(t * 1.3 + r.phase) * 14);
+      });
+
+      if (!th.interior) {
+        const cx = w * 0.62;
+        drawGlassSpire(cx - 135, baseY, 58, 150, 74, th, false, t);
+        drawGlassSpire(cx + 135, baseY, 58, 156, 76, th, false, t);
+        drawGlassSpire(cx - 62, baseY, 82, 215, 96, th, true, t);
+        drawGlassSpire(cx + 62, baseY, 82, 215, 96, th, true, t);
+        drawGlassSpire(cx, baseY, 114, 280, 128, th, true, t);
+        const lakeGrad = ctx.createLinearGradient(0, baseY + 14, 0, h);
+        lakeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.28)'); lakeGrad.addColorStop(1, 'rgba(15, 23, 42, 0.75)');
+        ctx.fillStyle = lakeGrad; ctx.fillRect(0, baseY + 14, w, h - baseY - 14);
+        for (let y = baseY + 26; y < h; y += 16) {
+          ctx.fillStyle = 'rgba(254, 249, 195, 0.18)';
+          ctx.fillRect(mx - 34 + Math.sin(t * 1.8 + y * 0.15) * 8, y, 68 - (y - baseY) * 0.18, 4);
+        }
+      } else {
+        for (let x = 90; x < w; x += 220) {
+          ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(x - 18, 28, 36, baseY - 28);
+          const beam = ctx.createLinearGradient(0, 60, 0, baseY);
+          beam.addColorStop(0, 'rgba(253,224,71,0.24)'); beam.addColorStop(1, 'rgba(253,224,71,0)');
+          ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(x + 76, 60); ctx.lineTo(x + 144, 60); ctx.lineTo(x + 178, baseY); ctx.lineTo(x + 56, baseY); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.fillStyle = th.ground; ctx.fillRect(0, baseY, w, 20);
+      ctx.fillStyle = th.grass; ctx.fillRect(0, baseY, w, 8);
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.55)'; ctx.fillRect(0, baseY, w, 2);
+    }
+
+    function drawPortal(gateX, baseY) {
+      ctx.save();
+      const pGrad = ctx.createRadialGradient(gateX, baseY - 58, 8, gateX, baseY - 58, unlocked ? 96 : 64);
+      pGrad.addColorStop(0, unlocked ? 'rgba(253, 224, 71, 0.42)' : 'rgba(148, 163, 184, 0.22)');
+      pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath(); ctx.arc(gateX, baseY - 58, unlocked ? 96 : 64, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = unlocked ? '#1e1b4b' : '#0b0716';
+      ctx.beginPath(); ctx.arc(gateX, baseY - 72, 46, Math.PI, 0); ctx.lineTo(gateX + 46, baseY); ctx.lineTo(gateX - 46, baseY); ctx.fill();
+
+      ctx.strokeStyle = unlocked ? '#fde047' : '#94a3b8';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(gateX, baseY - 72, 46, Math.PI, 0); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPrincessCage(cx, baseY, breakProgress) {
+      const alpha = Math.max(0, 1 - breakProgress * 1.25);
+      if (alpha <= 0.02) return;
+      const spread = breakProgress * 56;
+      const lift = breakProgress * -90;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx, baseY - 144 + lift); ctx.lineTo(cx, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, baseY - 118 + lift, 46, Math.PI, 0); ctx.stroke();
+      for (let i = -2; i <= 2; i++) {
+        const bx = cx + i * 21 + i * spread * 0.45;
+        ctx.beginPath(); ctx.moveTo(bx, baseY - 118 + lift); ctx.lineTo(bx, baseY + lift * 0.35); ctx.stroke();
+      }
+      ctx.strokeStyle = '#f472b6';
+      ctx.beginPath(); ctx.ellipse(cx, baseY, 48 + spread * 0.5, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawShadow(x, y, rx) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx, 8, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawFairy(t, w, h) {
+      const kx = state === 'KICK' ? kickX : knight.x, ky = state === 'KICK' ? kickY : knight.y;
+      const activeFly = state === 'QUIZ' && fairySummoned;
+      const destX = activeFly ? w * 0.5 + Math.cos(t * 2.4) * 185 : kx - knight.facing * 52;
+      const destY = activeFly ? h * 0.34 + Math.sin(t * 4.5) * 10 : ky - 96 + Math.sin(t * 4) * 9;
+      if (fairy.flyArc > 0) {
+        fairy.flyArc = Math.max(0, fairy.flyArc - 0.035);
+        const p = 1 - fairy.flyArc;
+        fairy.x = fairy.startX + (destX - fairy.startX) * p; fairy.y = fairy.startY + (destY - fairy.startY) * p - Math.sin(p * Math.PI) * 95;
+      } else { fairy.x += (destX - fairy.x) * 0.14; fairy.y += (destY - fairy.y) * 0.14; }
+      fairyTrail.push({ x: fairy.x, y: fairy.y }); if (fairyTrail.length > 16) fairyTrail.shift();
+      const targetCtx = activeFly ? fctx : ctx;
+      if (activeFly) fctx.clearRect(0, 0, w, h);
+      fairyTrail.forEach(function (pt, i) {
+        const ratio = (i + 1) / fairyTrail.length;
+        targetCtx.fillStyle = 'rgba(114, 239, 221, ' + (ratio * 0.38).toFixed(2) + ')';
+        targetCtx.beginPath(); targetCtx.arc(pt.x, pt.y, 3 + ratio * 5, 0, Math.PI * 2); targetCtx.fill();
+      });
+      targetCtx.drawImage(renderCharCanvas('fairy', t), Math.round(fairy.x - 46), Math.round(fairy.y - 52), 92, 108);
+      if (hintBeamTimer > 0) {
+        hintBeamTimer--;
+        targetCtx.strokeStyle = 'rgba(128, 237, 153, ' + (hintBeamTimer / 120).toFixed(2) + ')';
+        targetCtx.lineWidth = 3; targetCtx.beginPath(); targetCtx.moveTo(fairy.x, fairy.y); targetCtx.lineTo(w * 0.5, h * 0.25); targetCtx.stroke();
+      }
+    }
+
+    function updateCombatFx(enemyX, baseY) {
+      combat.timer++; const p = combat.timer / combat.maxTimer;
+      if (combat.mode === 'PLAYER_ATK') {
+        combat.knightOffsetX = p < 0.3 ? (p / 0.3) * 78 : 78 * (1 - (p - 0.3) / 0.7);
+        combat.slashProgress = p >= 0.18 && p <= 0.9 ? (p - 0.18) / 0.72 : 0;
+        const hitAt = combat.isBossFinisher ? 0.28 : 0.35;
+        if (p >= hitAt && !combat.projHit) {
+          combat.projHit = true;
+          combat.flashEnemy = combat.isBossFinisher ? 32 : 18;
+          combat.enemyOffsetX = combat.isBossFinisher ? 72 : 40;
+          shakeTimer = combat.isBossFinisher ? 44 : 20;
+          spawnBurst(enemyX, baseY - 68, combat.isBossFinisher ? 80 : 34, combat.isBossFinisher ? '#fef08a' : '#fde047');
+          spawnShockwave(enemyX, baseY - 68, '#fde047', combat.isBossFinisher ? 320 : 140);
+          if (combat.isBossFinisher) spawnShockwave(enemyX, baseY - 68, '#f472b6', 230);
+        }
+        combat.enemyOffsetX *= 0.88; if (combat.flashEnemy > 0) combat.flashEnemy--;
+      } else {
+        combat.enemyOffsetX = p < 0.35 ? -(p / 0.35) * 58 : -58 * (1 - (p - 0.35) / 0.65);
+        if (p >= 0.35 && !combat.projHit) {
+          combat.projHit = true; combat.flashKnight = 18; combat.knightOffsetX = -44;
+          spawnBurst(knight.x, baseY - 68, 30, '#fb7185');
+        }
+        combat.knightOffsetX *= 0.88; if (combat.flashKnight > 0) combat.flashKnight--;
+      }
+      if (combat.timer >= combat.maxTimer) {
+        combat.active = false; combat.isBossFinisher = false; combat.knightOffsetX = 0; combat.enemyOffsetX = 0; combat.slashProgress = 0;
+        if (combat.mode === 'PLAYER_ATK') {
+          if (combat.unlockAfter) { unlocked = true; triggerLastWords(combat.finishStageRescue); }
+          else { state = 'PLAY'; openQuiz(); }
+        } else {
+          knight.x = Math.max(canvas.width * 0.1, knight.x - 85);
+          if (combat.defeatAfter) triggerDefeat(); else state = 'PLAY';
+        }
+      }
+    }
+
+    function drawBossFinisherFx(enemyX, baseY, p) {
+      const cy = baseY - 68;
+      ctx.save();
+      const pillarAlpha = Math.sin(Math.min(1, p * 1.25) * Math.PI);
+      const pillar = ctx.createLinearGradient(0, 0, 0, baseY);
+      pillar.addColorStop(0, 'rgba(255,255,255,0)');
+      pillar.addColorStop(0.5, 'rgba(253, 224, 71, ' + (0.45 * pillarAlpha).toFixed(2) + ')');
+      pillar.addColorStop(1, 'rgba(255, 255, 255, ' + (0.85 * pillarAlpha).toFixed(2) + ')');
+      ctx.fillStyle = pillar; ctx.fillRect(enemyX - 58, 0, 116, baseY);
+
+      ctx.translate(enemyX, cy); ctx.rotate(p * Math.PI * 2.2);
+      const r1 = 44 + p * 135;
+      ctx.strokeStyle = 'rgba(253, 224, 71, ' + (1 - p * 0.75).toFixed(2) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a1 = (Math.PI * 2 * i) / 8, a2 = a1 + Math.PI;
+        ctx.moveTo(Math.cos(a1) * r1, Math.sin(a1) * r1); ctx.lineTo(Math.cos(a2) * r1, Math.sin(a2) * r1);
+      }
+      ctx.stroke();
+
+      for (let k = 0; k < 12; k++) {
+        const ang = (Math.PI * 2 * k) / 12 + p * 3.5, dist = 36 + p * 190;
+        ctx.save(); ctx.translate(Math.cos(ang) * dist, Math.sin(ang) * dist); ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = k % 2 === 0 ? '#fef9c3' : '#f472b6'; ctx.fillRect(-3, -18, 6, 36); ctx.restore();
+      }
+      ctx.restore();
+
+      if (p > 0.25 && p < 0.62) {
+        const flash = Math.sin(((p - 0.25) / 0.37) * Math.PI) * 0.42;
+        ctx.fillStyle = 'rgba(254, 249, 195, ' + flash.toFixed(2) + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function drawCombatFx(enemyX, baseY) {
+      if (!combat.active) return;
+      const p = combat.timer / combat.maxTimer;
+      if (combat.isBossFinisher) drawBossFinisherFx(enemyX, baseY, p);
+      else if (combat.mode === 'PLAYER_ATK' && combat.slashProgress > 0) {
+        const alpha = Math.sin(combat.slashProgress * Math.PI);
+        ctx.strokeStyle = 'rgba(253, 224, 71, ' + alpha.toFixed(2) + ')'; ctx.lineWidth = 12;
+        ctx.beginPath(); ctx.arc(enemyX - 10, baseY - 68, 66, -1.2, 1.2); ctx.stroke();
+      }
+      if (combat.flashEnemy > 0) { ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.fillRect(enemyX - 54, baseY - 122, 108, 128); }
+      if (combat.flashKnight > 0) { ctx.fillStyle = 'rgba(244,63,94,0.55)'; ctx.fillRect(knight.x - 52, baseY - 122, 104, 128); }
+    }
+
+    function drawDefeatAnimation(w, h, baseY, p) {
+      const fog = Math.min(0.76, p * 0.92);
+      ctx.fillStyle = 'rgba(18, 4, 34, ' + fog.toFixed(2) + ')';
+      ctx.fillRect(0, 0, w, h);
+
+      const chainOffset = (1 - Math.min(1, p * 1.4)) * 220;
+      ctx.strokeStyle = 'rgba(192, 132, 252, ' + (0.85 * (1 - p * 0.4)).toFixed(2) + ')';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -chainOffset); ctx.lineTo(w * 0.55, baseY - 50);
+      ctx.moveTo(w, -chainOffset); ctx.lineTo(w * 0.35, baseY - 50);
+      ctx.stroke();
+
+      if (Math.floor(p * 10) % 2 === 0) {
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(14, 14, w - 28, h - 28);
+      }
+    }
+
+    const t0 = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      try {
+        const t = (now - t0) / 1000, w = canvas.width, h = canvas.height, baseY = h * 0.78;
+        const enemyX = w * 0.46, gateX = w * 0.74;
+
+        if (state === 'BOSS_INTRO') {
+          bossIntroTimer--;
+          if (bossIntroTimer % 16 === 0) spawnBurst(enemyX, baseY - 70, 14, '#f472b6');
+          if (bossIntroTimer <= 0) { bossIntroBanner.classList.add('hidden'); state = 'PLAY'; say('公主', '星穹魔王需要連續答對 3 題才能破除結界……加油！', 'princess', '#fde047'); }
+        }
+        if (state === 'COMBAT_FX') updateCombatFx(enemyX, baseY);
+        if (state === 'LAST_WORDS') {
+          lastWordsTimer--;
+          if (lastWordsTimer <= 0) {
+            document.getElementById('death-banner').classList.add('hidden');
+            if (pendingRescueAfterDeath) { pendingRescueAfterDeath = false; startRescueAnimation(); }
+            else { state = 'PLAY'; toast('門上傳送門已解鎖'); }
+          }
+        }
+        if (state === 'PLAY') {
+          if (cooldown > 0) cooldown--;
+          let vx = 0;
+          if (keys['ArrowLeft'] || keys['KeyA'] || pad.left) vx -= 1;
+          if (keys['ArrowRight'] || keys['KeyD'] || pad.right) vx += 1;
+          if (vx !== 0) knight.facing = vx;
+          knight.x = Math.max(48, Math.min(w - 48, knight.x + vx * 5.2));
+          knight.vy += 0.55; knight.y += knight.vy;
+          if (knight.y >= baseY) { knight.y = baseY; knight.vy = 0; knight.grounded = true; }
+          coins.forEach(function (c) {
+            const cx = w * c.r, cy = baseY - 92;
+            if (!c.taken && Math.hypot(knight.x - cx, knight.y - 45 - cy) < 38) { c.taken = true; score += 10; syncHud(); }
+          });
+          if (!unlocked && cooldown === 0 && Math.abs(knight.x - enemyX) < 46) openQuiz();
+          if (Math.abs(knight.x - gateX) < 46) {
+            if (!unlocked) { knight.x = gateX - 56; toast('大門未解鎖！先完成答題才能進下一關'); }
+            else if (stageIdx < 2) { loadStage(stageIdx + 1); toast('進入 ' + STAGES[stageIdx].name); }
+          }
+        }
+        if (state === 'KICK') { kickTimer--; kickX -= 16; kickY = baseY - Math.sin((1 - kickTimer / 78) * Math.PI) * 210; if (kickTimer <= 0) finishGame(false); }
+        if (state === 'DEFEAT_ANIM') {
+          defeatTimer--;
+          if (defeatTimer % 22 === 0) spawnShockwave(knight.x, baseY - 40, '#c084fc', 140);
+          if (defeatTimer <= 0) finishGame(false);
+        }
+
+        let rescueMeet = 0, rescueFade = 0, cageBreak = 0;
+        if (state === 'RESCUE') {
+          rescueTimer--;
+          const prog = 1 - rescueTimer / rescueMax;
+          cageBreak = Math.min(1, prog / 0.25);
+          rescueMeet = Math.min(1, Math.max(0, (prog - 0.22) / 0.5));
+          knight.facing = 1;
+          knight.x += (w * 0.56 - knight.x) * 0.045;
+          if (prog > 0.55 && rescueTimer % 12 === 0) {
+            spawnBurst(w * 0.58 + (Math.random() - 0.5) * 90, baseY - 110, 8, '#fde047');
+            spawnBurst(w * 0.58 + (Math.random() - 0.5) * 120, baseY - 140, 6, '#fbcfe8');
+          }
+          if (prog > 0.72 && rescueTimer % 28 === 0) spawnShockwave(w * 0.58, baseY - 64, '#fde047', 165);
+          if (prog > 0.84) rescueFade = (prog - 0.84) / 0.16;
+          if (rescueTimer <= 0) finishGame(true);
+        }
+
+        ctx.save();
+        if (shakeTimer > 0) { shakeTimer--; const mag = shakeTimer * 0.55; ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag); }
+        drawStageBackground(t);
+
+        if (state === 'RESCUE') {
+          const beamGrad = ctx.createLinearGradient(0, 0, 0, baseY);
+          beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.04)');
+          beamGrad.addColorStop(0.55, 'rgba(253, 224, 71, 0.24)');
+          beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0.42)');
+          ctx.fillStyle = beamGrad; ctx.fillRect(w * 0.46, 0, w * 0.24, baseY);
+        }
+
+        coins.forEach(function (c) {
+          if (c.taken) return;
+          const cx = w * c.r, cy = baseY - 92 + Math.sin(t * 4 + c.r * 10) * 5;
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.25)'; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.ellipse(cx, cy, 10, 10, 0, 0, Math.PI * 2); ctx.fill();
+        });
+        drawPortal(gateX, baseY);
+
+        let bossDropY = 0;
+        if (state === 'BOSS_INTRO') {
+          const p = 1 - bossIntroTimer / bossIntroMax;
+          bossDropY = (1 - Math.min(1, p * 1.4)) * -260;
+          const beam = ctx.createLinearGradient(0, 0, 0, baseY);
+          beam.addColorStop(0, 'rgba(244, 114, 182, 0)'); beam.addColorStop(1, 'rgba(253, 224, 71, 0.35)');
+          ctx.fillStyle = beam; ctx.fillRect(enemyX - 64, 0, 128, baseY);
+        }
+
+        if (state !== 'RESCUE' && (!unlocked || combat.active || state === 'LAST_WORDS' || state === 'BOSS_INTRO' || state === 'KICK' || state === 'DEFEAT_ANIM' || state === 'END')) {
+          const sp = stageIdx === 2 ? STATIC_CHARS.boss : STATIC_CHARS.guard;
+          drawShadow(enemyX + combat.enemyOffsetX, baseY, 34);
+          ctx.drawImage(sp, Math.round(enemyX + combat.enemyOffsetX - 56), Math.round(baseY - 122 + bossDropY), 112, 132);
+        }
+        if (stageIdx === 2) {
+          const homeX = Math.min(w - 54, gateX + 115);
+          const targetX = state === 'RESCUE' ? w * 0.62 : w * 0.73;
+          const px = homeX + (targetX - homeX) * (state === 'RESCUE' ? rescueMeet : princessStep);
+          const py = baseY - 124 - (state === 'RESCUE' && rescueMeet > 0.2 ? Math.abs(Math.sin(t * 7)) * 12 : 0);
+          drawShadow(px, baseY, 30);
+          ctx.drawImage(renderPrincessCanvas(t), Math.round(px - 56), Math.round(py), 112, 132);
+          drawPrincessCage(homeX, baseY, state === 'RESCUE' ? cageBreak : 0);
+        }
+
+        const kx = state === 'KICK' ? kickX : knight.x + combat.knightOffsetX;
+        const ky = state === 'KICK' ? kickY : knight.y;
+        const walkBob = (state === 'RESCUE' && rescueMeet < 0.95) ? Math.abs(Math.sin(t * 10)) * 4 : 0;
+        const kneelDrop = state === 'DEFEAT_ANIM' ? Math.min(26, (1 - defeatTimer / defeatMax) * 42) : 0;
+        if (state !== 'KICK') drawShadow(kx, baseY, 28);
+        ctx.save(); ctx.translate(kx, ky - walkBob + kneelDrop); if (state === 'KICK') ctx.rotate(t * 16); ctx.scale(knight.facing, 1);
+        ctx.drawImage(STATIC_CHARS.knight, -54, -124, 108, 128); ctx.restore();
+
+        if (state === 'RESCUE' && rescueMeet > 0.7) {
+          const cx = (knight.x + w * 0.62) * 0.5, cy = baseY - 66;
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 1.1);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+          ctx.beginPath(); ctx.arc(0, 0, 78 + Math.sin(t * 4) * 5, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#fbcfe8'; ctx.font = 'bold 26px serif'; ctx.textAlign = 'center';
+          ctx.fillText('✦ ♥ ✦', cx, cy - 88 - Math.abs(Math.sin(t * 3)) * 10);
+        }
+
+        drawCombatFx(enemyX, baseY);
+        if (state === 'DEFEAT_ANIM') drawDefeatAnimation(w, h, baseY, 1 - defeatTimer / defeatMax);
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * 0.16; sw.life--;
+          if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+          ctx.strokeStyle = sw.color; ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife); ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        drawFairy(t, w, h);
+
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const sp = sparkles[i]; sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.08; sp.life--;
+          if (sp.life <= 0) { sparkles.splice(i, 1); continue; }
+          ctx.fillStyle = sp.color; ctx.fillRect(Math.round(sp.x - 3), Math.round(sp.y - 3), 6, 6);
+        }
+        ctx.fillStyle = state === 'RESCUE' ? 'rgba(254, 249, 195, 0.92)' : 'rgba(202, 240, 248, 0.8)';
+        petals.forEach(function (p) {
+          p.y += p.spd; if (p.y > h) { p.y = -10; p.x = Math.random() * w; }
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.r * 1.5, p.r * 1.2);
+        });
+        if (state === 'BOSS_INTRO') { ctx.fillStyle = 'rgba(24, 4, 42, 0.42)'; ctx.fillRect(0, 0, w, h); }
+        if (state === 'RESCUE' && rescueFade > 0) { ctx.fillStyle = 'rgba(10, 6, 24, ' + Math.min(0.85, rescueFade * 0.85).toFixed(2) + ')'; ctx.fillRect(0, 0, w, h); }
+        ctx.restore();
+      } catch (err) { showError(err && err.message ? err.message : err); }
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
